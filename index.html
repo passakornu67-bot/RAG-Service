@@ -1,0 +1,42 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>หอหนังสือริมคลอง</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f0e6;color:#302c20;font:18px/1.6 Tahoma,system-ui,sans-serif}
+main{width:min(820px,calc(100% - 36px));margin:55px auto}.card{background:#fffefa;border:1px solid #dbd3c1;border-radius:14px;padding:25px}
+h1{font-size:clamp(27px,6vw,58px);margin:0}p{margin:4px 0 16px}label{display:block;font-weight:bold}
+input,button{font:inherit;border-radius:6px;border:1px solid #a5a093;padding:9px 12px}input{width:100%;margin:8px 0}
+button{color:white;background:#735020;border-color:#735020;cursor:pointer}button:disabled{opacity:.6}
+#result{text-wrap:pretty;white-space:pre-wrap}.meta{font-size:14px;color:#655c4b}li{font-size:16px}
+</style>
+<main><p class="meta">DIT323 / 6703492</p><h1>หอหนังสือริมคลอง</h1>
+<p>ถามเรื่องการยืม คืน จอง และสมัครสมาชิกจากเอกสารของหอหนังสือ</p>
+<div class="card"><form><label for="question">คำถาม</label><input id="question" required minlength="3" maxlength="500" value="ยืมหนังสือทั่วไปได้กี่เล่มและยืมได้นานกี่วัน">
+<button>ถามผู้ช่วย</button></form><p id="result" role="status"></p><ol id="sources"></ol><p class="meta" id="model"></p></div>
+</main><script>
+const form = document.querySelector('form');
+const result = document.querySelector('#result');
+const sources = document.querySelector('#sources');
+const model = document.querySelector('#model');
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = form.querySelector('button');
+  button.disabled = true;
+  result.textContent = 'กำลังค้นเอกสารและสร้างคำตอบ';
+  sources.replaceChildren();
+  model.textContent = '';
+  try {
+    const api = await fetch('/ask', {method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({question:document.querySelector('#question').value.trim()})});
+    const data = await api.json();
+    if (!api.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'กรุณากรอกคำถามอย่างน้อย 3 ตัวอักษร');
+    result.textContent = data.answer;
+    data.sources.forEach(source => {
+      const item = document.createElement('li');
+      item.textContent = source.title;
+      sources.append(item);
+    });
+    model.textContent = data.model;
+  } catch(error) { result.textContent = error.message; }
+  finally { button.disabled = false; }
+});
+</script></html>
